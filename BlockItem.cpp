@@ -52,3 +52,9 @@ void ParallelogramBlock::draw(QPainter &painter, bool selected) const
     painter.setPen(Qt::black);
     painter.drawText(m_rect, Qt::AlignCenter, m_text);
 }
+
+void NoneBlock::draw(QPainter &painter, bool selected) const
+{
+    painter.setPen(selected ? Qt::blue : Qt::black);
+    painter.drawText(m_rect, Qt::AlignCenter, m_text);
+}

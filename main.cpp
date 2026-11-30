@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
     QToolBar *toolbar = window.addToolBar("Блоки");
 
     QComboBox *shapeCombo = new QComboBox(&window);
-    shapeCombo->addItems({"RoundedRect", "Rect", "Diamond", "Parallelogram"});
+    shapeCombo->addItems({"RoundedRect", "Rect", "Diamond", "Parallelogram", "None"});
     toolbar->addWidget(shapeCombo);
 
     QLineEdit *textEdit = new QLineEdit(&window);
