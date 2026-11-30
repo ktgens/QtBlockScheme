@@ -1,38 +1,50 @@
 #include <QApplication>
-#include <QPushButton>
-#include <QToolBar>
 #include <QMainWindow>
+#include <QToolBar>
+#include <QAction>
+#include <QComboBox>
+#include <QLineEdit>
 #include <QStyle>
-#include "StateButton.h"
-#include <QStyleFactory> //для светлой темы
+#include <QStyleFactory>
+#include "CanvasWidget.h"
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[])
+{
     QApplication app(argc, argv);
 
+    //для мака
     QStyle *fusion = QStyleFactory::create("Fusion");
     app.setStyle(fusion);
-    app.setPalette(fusion->standardPalette()); //светлая тема
+    app.setPalette(fusion->standardPalette());
 
-    QMainWindow mainWindow;
-    mainWindow.resize(300, 400);
+    QMainWindow window;
+    window.resize(900, 600);
 
-    QToolBar *toolbar = mainWindow.addToolBar("Main toolbar");
-    StateButton *stateButton = new StateButton(&mainWindow);
+    CanvasWidget *canvas = new CanvasWidget(&window);
+    window.setCentralWidget(canvas);
 
-    ButtonMode lockMode;
-    lockMode.title = "Приватность";
-    lockMode.onIcon = QIcon(":/icons/lock_off.png");
-    lockMode.offIcon = QIcon(":/icons/lock_on.png");
-    stateButton->addMode(lockMode);
+    QToolBar *toolbar = window.addToolBar("Блоки");
 
-    ButtonMode soundMode;
-    soundMode.title = "Звук";
-    soundMode.onIcon = mainWindow.style()->standardIcon(QStyle::SP_MediaVolume);
-    soundMode.offIcon = mainWindow.style()->standardIcon(QStyle::SP_MediaVolumeMuted);
-    stateButton->addMode(soundMode);
+    QComboBox *shapeCombo = new QComboBox(&window);
+    shapeCombo->addItems({"RoundedRect", "Rect", "Diamond", "Parallelogram"});
+    toolbar->addWidget(shapeCombo);
 
-    toolbar->addWidget(stateButton);
-    mainWindow.show();
+    QLineEdit *textEdit = new QLineEdit(&window);
+    textEdit->setPlaceholderText("Текст блока...");
+    textEdit->setMaximumWidth(160);
+    toolbar->addWidget(textEdit);
 
+    toolbar->addAction("Добавить", canvas, [canvas, shapeCombo, textEdit]() {
+        BlockType type = static_cast<BlockType>(shapeCombo->currentIndex());
+        canvas->addBlock(type, textEdit->text());
+    });
+
+    QAction *connectAct = toolbar->addAction("Связать");
+    connectAct->setCheckable(true);
+    QObject::connect(connectAct, &QAction::toggled, canvas, &CanvasWidget::setConnectMode);
+
+    toolbar->addAction("Удалить", canvas, &CanvasWidget::deleteSelected);
+
+    window.show();
     return app.exec();
 }

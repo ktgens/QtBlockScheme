@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.14)
-project(Qt5MacApp LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.16)
+project(QtBlockScheme LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,17 +8,20 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-set(Qt5_DIR "/opt/homebrew/opt/qt@5/lib/cmake/Qt5")
-
+if(WIN32)
+    set(CMAKE_PREFIX_PATH "C:/Qt/5.15.0/msvc2019_64")
+else()
+    set(Qt5_DIR "/opt/homebrew/opt/qt@5/lib/cmake/Qt5")
+endif()
 
 find_package(Qt5 COMPONENTS Widgets REQUIRED)
-find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
 
-add_executable(Qt5MacApp 
-main.cpp
-StateButton.cpp
-StateButton.h
-resources.qrc
+add_executable(QtBlockScheme
+    main.cpp
+    BlockItem.h
+    BlockItem.cpp
+    CanvasWidget.h
+    CanvasWidget.cpp
 )
 
-target_link_libraries(Qt5MacApp PRIVATE Qt5::Widgets)
+target_link_libraries(QtBlockScheme PRIVATE Qt5::Widgets)
