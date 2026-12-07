@@ -21,6 +21,7 @@ struct Connection
 
 class CanvasWidget : public QWidget
 {
+    Q_OBJECT
 
 public:
     explicit CanvasWidget(QWidget *parent = nullptr);
@@ -30,6 +31,7 @@ public slots:
     void addBlock(BlockType type, const QString &text);
     void setConnectMode(bool enabled);
     void deleteSelected();
+    void loadFromCode();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -39,6 +41,8 @@ protected:
 
 private:
     BlockItem *blockAt(const QPoint &pos) const;
+    void clearAll();
+    void parseCflowOutput(const QString &output);
 
     QVector<BlockItem*> m_blocks;
     QVector<Connection> m_connections;

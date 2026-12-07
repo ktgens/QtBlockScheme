@@ -1,6 +1,9 @@
 #include "CanvasWidget.h"
 #include <QPainter>
 #include <QMouseEvent>
+#include <QFileDialog>
+#include <QProcess>
+#include <QMessageBox>
 
 CanvasWidget::CanvasWidget(QWidget *parent): QWidget(parent)
 {
@@ -63,6 +66,98 @@ void CanvasWidget::deleteSelected()
     delete m_selectedBlock;
     m_selectedBlock = nullptr;
     m_connectFrom = nullptr;
+    update();
+}
+
+void CanvasWidget::clearAll()
+{
+    m_connections.clear();
+    qDeleteAll(m_blocks);
+    m_blocks.clear();
+    m_selectedBlock = nullptr;
+    m_connectFrom = nullptr;
+}
+
+void CanvasWidget::loadFromCode()
+{
+    QString filePath = QFileDialog::getOpenFileName(
+        this, "Выберите C-файл для cflow", "", "C файлы (*.c *.h);;Все файлы (*.*)");
+    if (filePath.isEmpty()) return;
+
+    QProcess proc;
+    proc.start("cflow", {filePath});
+    bool started = proc.waitForStarted(3000);
+
+#ifdef Q_OS_WIN
+    if (!started) {
+        QString wslPath = filePath;
+        wslPath.replace('\\', '/');
+        if (wslPath.size() >= 2 && wslPath[1] == ':') {
+            wslPath = QString("/mnt/%1%2").arg(wslPath[0].toLower(), wslPath.mid(2));
+        }
+        proc.start("wsl", {"cflow", wslPath});
+        started = proc.waitForStarted(5000);
+    }
+#endif
+
+    if (!started || !proc.waitForFinished(10000) || proc.exitCode() != 0) {
+        QString err = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+        QMessageBox::warning(
+            this, "Ошибка cflow",
+            "Не удалось запустить cflow.\n"
+            "Установите cflow (macOS: brew install cflow | Windows WSL: sudo apt install cflow).\n" + err);
+        return;
+    }
+
+    QString output = QString::fromUtf8(proc.readAllStandardOutput());
+    parseCflowOutput(output);
+}
+
+void CanvasWidget::parseCflowOutput(const QString &output)
+{
+    clearAll();
+
+    QVector<BlockItem*> parentAtDepth;
+    const QStringList lines = output.split('\n', Qt::SkipEmptyParts);
+    int row = 0;
+
+    for (const QString &rawLine : lines) {
+        QString line = rawLine;
+        line.remove('\r');
+
+        int spaces = 0;
+        while (spaces < line.size() && line[spaces] == ' ') {
+            ++spaces;
+        }
+        int depth = spaces / 4;
+
+        QString trimmed = line.trimmed();
+        int cut = trimmed.indexOf('(');
+        QString funcName = (cut > 0) ? trimmed.left(cut) + "()" : trimmed.section(' ', 0, 0);
+        if (funcName.isEmpty()) continue;
+
+        int x = 40 + depth * 190;
+        int y = 30 + row * 80;
+        row++;
+
+        BlockItem *block = nullptr;
+        if (depth == 0) {
+            block = new RoundedRectBlock(QRect(x, y, 150, 50), funcName);
+        } else {
+            block = new RectBlock(QRect(x, y, 150, 55), funcName);
+        }
+        m_blocks.append(block);
+
+        if (parentAtDepth.size() <= depth) {
+            parentAtDepth.resize(depth + 1);
+        }
+        parentAtDepth[depth] = block;
+
+        if (depth > 0 && parentAtDepth[depth - 1]) {
+            m_connections.append({parentAtDepth[depth - 1], block});
+        }
+    }
+
     update();
 }
 

@@ -44,6 +44,7 @@ int main(int argc, char *argv[])
     QObject::connect(connectAct, &QAction::toggled, canvas, &CanvasWidget::setConnectMode);
 
     toolbar->addAction("Удалить", canvas, &CanvasWidget::deleteSelected);
+    toolbar->addAction("Из кода (cflow)", canvas, &CanvasWidget::loadFromCode);
 
     window.show();
     return app.exec();
