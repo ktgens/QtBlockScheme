@@ -1,8 +1,7 @@
 #include "BlockItem.h"
 #include <QPolygon>
 
-BlockItem::BlockItem(const QRect &rect, const QString &text)
-    : m_rect(rect), m_text(text)
+BlockItem::BlockItem(const QRect &rect, const QString &text): m_rect(rect), m_text(text)
 {
 }
 

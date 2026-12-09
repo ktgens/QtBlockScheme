@@ -1,12 +1,13 @@
 #include <QApplication>
 #include <QMainWindow>
+#include <QGraphicsView>
 #include <QToolBar>
 #include <QAction>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QStyle>
 #include <QStyleFactory>
-#include "CanvasWidget.h"
+#include "uml/UmlScene.h"
 
 int main(int argc, char *argv[])
 {
@@ -18,33 +19,45 @@ int main(int argc, char *argv[])
     app.setPalette(fusion->standardPalette());
 
     QMainWindow window;
-    window.resize(900, 600);
+    window.setWindowTitle("QtBlockScheme");
+    window.resize(980, 620);
 
-    CanvasWidget *canvas = new CanvasWidget(&window);
-    window.setCentralWidget(canvas);
+    UmlScene *scene = new UmlScene(&window);
+    QGraphicsView *view = new QGraphicsView(scene, &window);
+    view->setRenderHint(QPainter::Antialiasing);
+    window.setCentralWidget(view);
 
-    QToolBar *toolbar = window.addToolBar("Блоки");
+    QToolBar *toolbar = window.addToolBar("Элементы");
 
-    QComboBox *shapeCombo = new QComboBox(&window);
-    shapeCombo->addItems({"RoundedRect", "Rect", "Diamond", "Parallelogram", "None"});
-    toolbar->addWidget(shapeCombo);
+    QComboBox *typeCombo = new QComboBox(&window);
+    typeCombo->addItems({
+        "Class", "Interface",
+        "RoundedRect", "Rect", "Diamond", "Parallelogram", "None"
+    });
+    toolbar->addWidget(typeCombo);
 
-    QLineEdit *textEdit = new QLineEdit(&window);
-    textEdit->setPlaceholderText("Текст блока...");
-    textEdit->setMaximumWidth(160);
-    toolbar->addWidget(textEdit);
+    QLineEdit *nameEdit = new QLineEdit(&window);
+    nameEdit->setPlaceholderText("Имя");
+    nameEdit->setMaximumWidth(130);
+    toolbar->addWidget(nameEdit);
 
-    toolbar->addAction("Добавить", canvas, [canvas, shapeCombo, textEdit]() {
-        BlockType type = static_cast<BlockType>(shapeCombo->currentIndex());
-        canvas->addBlock(type, textEdit->text());
+    QLineEdit *descEdit = new QLineEdit(&window);
+    descEdit->setPlaceholderText("Описание");
+    descEdit->setMaximumWidth(150);
+    toolbar->addWidget(descEdit);
+
+    toolbar->addAction("Добавить", scene, [scene, typeCombo, nameEdit, descEdit]() {
+        UmlType type = static_cast<UmlType>(typeCombo->currentIndex());
+        scene->addUmlItem(type, nameEdit->text(), descEdit->text());
     });
 
     QAction *connectAct = toolbar->addAction("Связать");
     connectAct->setCheckable(true);
-    QObject::connect(connectAct, &QAction::toggled, canvas, &CanvasWidget::setConnectMode);
+    QObject::connect(connectAct, &QAction::toggled, scene, &UmlScene::setConnectMode);
 
-    toolbar->addAction("Удалить", canvas, &CanvasWidget::deleteSelected);
-    toolbar->addAction("Из кода (cflow)", canvas, &CanvasWidget::loadFromCode);
+    toolbar->addAction("Удалить", scene, &UmlScene::deleteSelected);
+    toolbar->addAction("Из C (cflow)", scene, &UmlScene::loadFromCflow);
+    toolbar->addAction("Из C++ (yacc/lex)", scene, &UmlScene::loadFromCode);
 
     window.show();
     return app.exec();

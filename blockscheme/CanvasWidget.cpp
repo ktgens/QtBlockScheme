@@ -86,26 +86,12 @@ void CanvasWidget::loadFromCode()
 
     QProcess proc;
     proc.start("cflow", {filePath});
-    bool started = proc.waitForStarted(3000);
 
-#ifdef Q_OS_WIN
-    if (!started) {
-        QString wslPath = filePath;
-        wslPath.replace('\\', '/');
-        if (wslPath.size() >= 2 && wslPath[1] == ':') {
-            wslPath = QString("/mnt/%1%2").arg(wslPath[0].toLower(), wslPath.mid(2));
-        }
-        proc.start("wsl", {"cflow", wslPath});
-        started = proc.waitForStarted(5000);
-    }
-#endif
-
-    if (!started || !proc.waitForFinished(10000) || proc.exitCode() != 0) {
+    if (!proc.waitForStarted(3000) || !proc.waitForFinished(10000) || proc.exitCode() != 0) {
         QString err = QString::fromUtf8(proc.readAllStandardError()).trimmed();
         QMessageBox::warning(
             this, "Ошибка cflow",
-            "Не удалось запустить cflow.\n"
-            "Установите cflow (macOS: brew install cflow | Windows WSL: sudo apt install cflow).\n" + err);
+            "Не удалось запустить cflow. Убедитесь, что утилита cflow установлена и добавлена в PATH.\n" + err);
         return;
     }
 
